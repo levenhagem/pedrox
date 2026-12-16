@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedrox | Vingadores — Doutor Destino</title>
+<style>
+@font-face{font-family:Iron;src:url(iron.otf) format('opentype');font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#010604;color:#e3fff0;font-family:Iron,serif;text-align:center}
+.scene{position:relative;height:100svh;overflow:hidden;background:linear-gradient(transparent 34%,#01070499 59%,#000604ee),url(throne.webp) center 5%/cover no-repeat}
+main{position:absolute;top:69%;transform:translateY(-50%);width:100%;font-size:min(15vw,20svh);filter:drop-shadow(0 4px 10px #000)}
+h1{font-weight:400;font-size:min(3.55vw,3.4svh);letter-spacing:.115em;margin:0 0 1em;line-height:1.5}
+.clock{display:flex;justify-content:center;align-items:flex-start;gap:.22em}
+.unit{width:1.62em;line-height:1;position:relative}
+.unit+.unit:before{content:'';position:absolute;left:-.136em;top:.34em;width:.052em;height:.052em;background:#aefed2;box-shadow:0 0 .09em #38ff9b, .19em .19em #aefed2,.19em .19em .09em #38ff9b;transform:rotate(45deg)}
+span,h2{background:linear-gradient(#718a81 1%,#fff 25%,#bfcec7 47%,#829189 55%,#eef9f3 81%,#648478);background-clip:text;color:transparent;-webkit-text-stroke:.006em #ecfff5;filter:drop-shadow(0 0 .08em #55ffac38)}
+span{display:inline-block;width:.755em}
+small{display:block;font-size:min(2.35vw,.14em);letter-spacing:.19em;color:#a5eaca;margin-top:.8em}
+.rule{margin:.31em auto 0;display:flex;align-items:center;justify-content:center;gap:.065em}
+.rule:before,.rule:after{content:'';width:1.3em;height:1px;background:linear-gradient(90deg,transparent,#7be8aa)}
+.rule:after{transform:rotate(180deg)}
+i{width:.06em;height:.06em;transform:rotate(45deg);border:1px solid #93ffbf;box-shadow:0 0 .1em #46ff97}
+h2{font-size:.46em;font-weight:400;margin:0}
+@media(max-aspect-ratio:3/4){.scene{background-size:cover,auto 80%;background-position:center,center top; background-image:linear-gradient(transparent 30%,#010604aa 55%,#010604 79%),url(throne.webp)}main{top:66%}h1{margin-bottom:1.6em}.rule{margin-top:.55em}}
+.scene:before,.scene:after{content:"";position:absolute;inset:0;pointer-events:none}
+.scene:before{background:radial-gradient(ellipse 48% 14% at 18% 50%,#3aff9c21,transparent),radial-gradient(ellipse 50% 18% at 88% 53%,#41ff9719,transparent);animation:mist 12s ease-in-out infinite alternate}
+.scene:after{background:radial-gradient(circle,#97ffd7 0 1px,transparent 2px) 0 0/293px 241px,radial-gradient(circle,#57ffab 0 1px,transparent 2px) 53px 61px/193px 317px;opacity:.45;animation:float 18s linear infinite;mask-image:linear-gradient(black 30%,transparent 74%)}
+@keyframes mist{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
+@keyframes float{to{background-position:293px -241px,53px -256px}}
+@media(prefers-reduced-motion:reduce){.scene:before,.scene:after{animation:none}}
+</style>
+<div class="scene">
+<main>
+<section>
+<h1>PEDROX ASSISTIRÁ O FILME EM</h1>
+<div class="clock" role="timer">
+<div class="unit"><span>0</span><span>0</span><small>HORAS</small></div>
+<div class="unit"><span>0</span><span>0</span><small>MINUTOS</small></div>
+<div class="unit"><span>0</span><span>0</span><small>SEGUNDOS</small></div>
+</div>
+</section>
+<h2 hidden>CHEGOU A HORA</h2>
+<div class="rule" aria-hidden="true"><i></i></div>
+</main>
+</div>
+<script>
+const sessionTime = Date.parse('2026-12-16T19:30:00-03:00');
+const digits = document.querySelectorAll('span');
+let timer;
+function tick(){
+  clearTimeout(timer);
+  const ms = sessionTime - Date.now();
+  document.querySelector('section').hidden = ms <= 0;
+  document.querySelector('h2').hidden = ms > 0;
+  if(ms <= 0) return;
+  const s = Math.ceil(ms/1000);
+  const value = [Math.min(99,Math.floor(s/3600)),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join('');
+  digits.forEach((digit,i)=>{
+    if(digit.textContent===value[i]) return;
+    digit.textContent=value[i];
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      digit.animate([{transform:'translateY(-8%)',opacity:.6},{transform:'none',opacity:1}],180);
+  });
+  timer=setTimeout(tick,(ms-1)%1000+1);
+}
+document.addEventListener('visibilitychange',tick);
+tick();
+</script>
+</html>
