@@ -45,7 +45,9 @@ dialog{width:min(92vw,390px);padding:24px 16px}
 dialog::backdrop{background:#0009}
 form{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 #send{background:#a1efc1;color:#052718}
-#preview{white-space:pre-line;user-select:all;line-height:1.8;font-size:clamp(12px,3.7vw,16px);margin:0 0 20px}
+#preview{width:100%;height:auto;margin-bottom:16px;border-radius:9px}
+dialog{width:min(94vw,620px);max-height:92dvh}
+button:disabled{opacity:.5}
 #status:empty{display:none}
 @media(orientation:landscape) and (max-height:500px){main{top:65%}#openShare{top:max(8px,env(safe-area-inset-top))}}
 </style>
@@ -53,9 +55,9 @@ form{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 <button id="openShare" aria-label="Compartilhar" aria-haspopup="dialog">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 10.6 15.5 6.5M8 13.4l7.5 4.1"/><circle cx="5.5" cy="12" r="2.8"/><circle cx="18" cy="5" r="2.8"/><circle cx="18" cy="19" r="2.8"/></svg>
 </button>
-<dialog aria-label="Compartilhar texto e contagem">
-<p id="preview"></p>
-<form method="dialog"><button type="button" id="send">Compartilhar</button><button type="button" id="copy">Copiar</button><button>Fechar</button></form>
+<dialog aria-label="Compartilhar imagem da contagem">
+<img hidden id="preview" alt="Imagem da contagem de Pedrox">
+<form method="dialog"><button type="button" id="send">Compartilhar</button><button type="button" id="save">Baixar PNG</button><button>Fechar</button></form>
 <p id="status" role="status"></p>
 </dialog>
 <main>
@@ -79,37 +81,123 @@ const modal=document.querySelector('dialog');
 const preview=document.querySelector('#preview');
 const statusLine=document.querySelector('#status');
 const send=document.querySelector('#send');
-send.hidden=!navigator.share;
-function updatePreview(){
-  const time=Array.from(digits,d=>d.textContent).join('').match(/../g);
-  preview.textContent=document.querySelector('section').hidden ? 'CHEGOU A HORA' :
-    document.querySelector('h1').textContent+'\n'+time[0]+'h '+time[1]+'min '+time[2]+'s';
-}
-document.querySelector('#openShare').onclick=()=>{
-  statusLine.textContent='';
+const save=document.querySelector('#save');
+const photo=new Image();
+photo.src='doctor-doom-3840x2160-26922.jpg';
+let file, url, generation=0;
+async function capture(){
   tick();
-  updatePreview();
+  const ended=document.querySelector('section').hidden;
+  const frozen=Array.from(digits,d=>d.textContent);
+  await Promise.all([document.fonts.ready,photo.decode()]);
+  if(ended!==document.querySelector('section').hidden) return capture();
+  const scene=document.querySelector('.scene').getBoundingClientRect();
+  const block=document.querySelector(ended?'h2':'section').getBoundingClientRect();
+  const units=Array.from(document.querySelectorAll('.unit'));
+  const W=scene.width,H=scene.height;
+  const bounds=ended?block:units[0].getBoundingClientRect();
+  const width=ended?W:Math.min(W,W-2*bounds.left+W*.09);
+  const left=(W-width)/2, pad=Math.min(H*.045,width*.055);
+  const top=block.top-pad, height=block.height+pad*2;
+  const canvas=document.createElement('canvas');
+  canvas.width=1600;
+  canvas.height=Math.ceil(1600*height/width);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(1600/width,1600/width);
+  ctx.translate(-left,-top);
+  const mobile=matchMedia('(max-aspect-ratio:3/4)').matches;
+  const scale=Math.max(W/photo.naturalWidth,H/photo.naturalHeight);
+  const w=photo.naturalWidth*scale,h=photo.naturalHeight*scale;
+  ctx.drawImage(photo,(W-w)*(mobile?.49:.5),(H-h)*(mobile?0:.1),w,h);
+  const shade=ctx.createLinearGradient(0,0,0,H);
+  shade.addColorStop(mobile?.30:.34,'transparent');
+  shade.addColorStop(mobile?.58:.59,mobile?'#01060488':'#01070499');
+  shade.addColorStop(1,mobile?'#010604d9':'#000604ee');
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,W,H);
+  const transform=getComputedStyle(document.querySelector('.scene'),'::before').transform;
+  const shift=transform==='none'?0:new DOMMatrix(transform).m41;
+  for(const [x,y,rx,ry,color] of [[.77,.51,.35,.19,'#58e8a34d'],[.47,.54,.27,.1,'#a2e9bb30'],[.24,.48,.32,.15,'#79edac58']]){
+    ctx.save();
+    ctx.translate((1.5*x-.25)*W+shift,H*y);
+    ctx.scale(1.5*W*rx,H*ry);
+    const fog=ctx.createRadialGradient(0,0,0,0,0,1);
+    fog.addColorStop(0,color); fog.addColorStop(1,'transparent');
+    ctx.fillStyle=fog;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  function paint(el,text=el.textContent,metal=false){
+    const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+    const size=parseFloat(style.fontSize);
+    ctx.save();
+    ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+    const x=r.left+r.width/2,y=(el.tagName==="SPAN"?el.parentElement.getBoundingClientRect().top:r.top)+r.height/2;
+    ctx.fillStyle=style.color;
+    if(metal){
+      const g=ctx.createLinearGradient(0,y-size/2,0,y+size/2);
+      for(const [stop,c] of [[0,'#718a81'],[.25,'#fff'],[.47,'#bfcec7'],[.55,'#829189'],[.81,'#eef9f3'],[1,'#648478']]) g.addColorStop(stop,c);
+      ctx.fillStyle=g;ctx.strokeStyle='#ecfff5';ctx.lineWidth=size*.006;
+      ctx.strokeText(text,x,y,r.width);
+    }
+    ctx.fillText(text,x,y,r.width);
+    ctx.restore();
+  }
+  if(ended) paint(document.querySelector('h2'),'CHEGOU A HORA',true);
+  else{
+    paint(document.querySelector('h1'));
+    digits.forEach((d,i)=>paint(d,frozen[i],true));
+    units.forEach((u,i)=>{
+      paint(u.querySelector('small'));
+      if(!i)return;
+      const r=u.getBoundingClientRect(),em=parseFloat(getComputedStyle(u).fontSize);
+      const x=(r.left+units[i-1].getBoundingClientRect().right)/2;
+      for(const offset of [.366,.635]){
+        ctx.save();ctx.translate(x,r.top+em*offset);ctx.rotate(Math.PI/4);
+        ctx.fillStyle='#aefed2';ctx.shadowColor='#38ff9b';ctx.shadowBlur=12;
+        ctx.fillRect(-.026*em,-.026*em,.052*em,.052*em);ctx.restore();
+      }
+    });
+  }
+  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
+}
+modal.onclose=()=>{
+  generation++;
+  if(url) URL.revokeObjectURL(url);
+  preview.removeAttribute('src');
+};
+document.querySelector('#openShare').onclick=async()=>{
+  const id=++generation;
+  preview.hidden=send.hidden=save.hidden=true;
+  statusLine.textContent='Preparando imagem…';
+  const result=capture();
   modal.showModal();
+  try{
+    const blob=await result;
+    if(id!==generation)return;
+    file=new File([blob],'pedrox.png',{type:'image/png'});
+    url=URL.createObjectURL(file);
+    preview.src=url;
+    preview.hidden=save.hidden=false;
+    send.hidden=!(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]})));
+    statusLine.textContent='';
+  }catch{if(id===generation)statusLine.textContent='Não foi possível gerar a imagem. Feche e tente novamente.'}
 };
 send.onclick=async()=>{
-  tick();
-  try{await navigator.share({text:preview.textContent})}
-  catch(e){if(e.name!=='AbortError') statusLine.textContent='Use Copiar para enviar o texto.'}
+  try{await navigator.share({files:[file]})}
+  catch(e){if(e.name!=='AbortError')statusLine.textContent='Baixe o PNG para compartilhar a imagem.'}
 };
-document.querySelector('#copy').onclick=async()=>{
-  tick();
-  try{
-    const text=preview.textContent;
-    await navigator.clipboard.writeText(text);
-    statusLine.textContent='Copiado!';
-  }catch{statusLine.textContent='Selecione o texto acima e copie.'}
+save.onclick=()=>{
+  const link=document.createElement('a');
+  link.href=url;link.download=file.name;
+  document.body.append(link);link.click();link.remove();
 };
 function tick(){
   clearTimeout(timer);
   const ms = sessionTime - Date.now();
   document.querySelector('section').hidden = ms <= 0;
   document.querySelector('h2').hidden = ms > 0;
-  if(ms <= 0){updatePreview();return;}
+  if(ms <= 0)return;
   const s = Math.ceil(ms/1000);
   const value = [Math.min(99,Math.floor(s/3600)),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join('');
   digits.forEach((digit,i)=>{
@@ -118,7 +206,7 @@ function tick(){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
       digit.animate([{transform:'translateY(-8%)',opacity:.6},{transform:'none',opacity:1}],180);
   });
-  if(modal.open) updatePreview();
+
   timer=setTimeout(tick,(ms-1)%1000+1);
 }
 document.addEventListener('visibilitychange',tick);
