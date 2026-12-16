@@ -24,12 +24,19 @@ small{display:block;font-size:min(2.85vw,.16em);letter-spacing:.19em;color:#a5ea
 i{width:.06em;height:.06em;transform:rotate(45deg);border:1px solid #93ffbf;box-shadow:0 0 .1em #46ff97}
 h2{font-size:.46em;font-weight:400;margin:0}
 @media(max-aspect-ratio:3/4){.scene{background-size:cover,auto 83%;background-position:center,center top; background-image:linear-gradient(transparent 30%,#010604aa 55%,#010604 79%),url(doctor-doom-3840x2160-26922.jpg)}main{top:66%}h1{margin-bottom:1.6em}.rule{margin-top:.55em}}
-.scene:before,.scene:after{content:"";position:absolute;inset:0;pointer-events:none}
-.scene:before{background:radial-gradient(ellipse 48% 14% at 18% 50%,#3aff9c21,transparent),radial-gradient(ellipse 50% 18% at 88% 53%,#41ff9719,transparent);animation:mist 12s ease-in-out infinite alternate}
-.scene:after{background:radial-gradient(circle,#97ffd7 0 1px,transparent 2px) 0 0/293px 241px,radial-gradient(circle,#57ffab 0 1px,transparent 2px) 53px 61px/193px 317px;opacity:.45;animation:float 18s linear infinite;mask-image:linear-gradient(black 30%,transparent 74%)}
-@keyframes mist{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
-@keyframes float{to{background-position:293px -241px,53px -256px}}
-@media(prefers-reduced-motion:reduce){.scene:before,.scene:after{animation:none}}
+.scene::before{
+  content:"";position:absolute;inset:0 -25%;pointer-events:none;
+  background:
+    radial-gradient(ellipse 32% 15% at 24% 48%,#79edac48,transparent),
+    radial-gradient(ellipse 27% 10% at 47% 54%,#a2e9bb26,transparent),
+    radial-gradient(ellipse 35% 19% at 77% 51%,#58e8a33e,transparent);
+  animation:mist 12s ease-in-out infinite alternate;
+}
+@keyframes mist{
+  from{transform:translateX(-10vw)}
+  to{transform:translateX(10vw)}
+}
+@media(prefers-reduced-motion:reduce){.scene::before{animation:none}}
 </style>
 <div class="scene">
 <main>
